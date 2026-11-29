@@ -26,3 +26,31 @@ class AgentState(BaseModel):
     tool_calls: int = 0                                     # tool runs so far, including retries
     approved: bool = False                                  # set only when the user says yes
     status: Literal["running", "waiting_for_user", "finished", "stopped"] = "running"
+
+# ---------- Updating the state: every change goes through apply_event ----------
+
+def ids_in(result):
+    """Collect the evidence IDs from one successful tool result."""
+    if result.get("status") != "ok":
+        return []
+    data = result["data"]
+    ids = [r["id"] for r in data.get("records", [])]          # get_order_history
+    ids += [c["id"] for c in data.get("changes", [])]         # get_changes
+    ids += [d["doc_id"] for d in data.get("results", [])]     # search_docs
+    if "rule_id" in data:                                     # check_permissions
+        ids.append(data["rule_id"])
+    return ids
+
+
+def apply_event(state, role, content, result=None):
+    """Return a NEW state with one more message. The old state is not changed."""
+    if role == "assistant" and state.step >= MAX_STEPS:
+        raise RuntimeError("step budget exhausted")
+    update = {"messages": state.messages + [Message(role=role, content=content)]}
+    if role == "assistant":
+        update["step"] = state.step + 1
+    if role == "tool" and result is not None:
+        update["tool_calls"] = state.tool_calls + result.get("attempts", 0)
+        new_ids = [i for i in ids_in(result) if i not in state.evidence_ids]
+        update["evidence_ids"] = state.evidence_ids + new_ids
+    return state.model_copy(update=update)
