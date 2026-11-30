@@ -51,3 +51,41 @@ def test_other_users_thread_is_refused():
     store.create("t-dana", "dana")
     with pytest.raises(PermissionError):
         store.get("t-dana", "yossi")
+
+# ---------- approval and memory between conversations ----------
+
+from src import tools
+from src.state import record_approval
+
+REPORT = {
+    "summary": "Suspected overwrite: a later full save from session S-B restored the old address.",
+    "conclusion": "finding",
+    "evidence_ids": ["H-104-1", "H-104-2", "DOC-3"],
+}
+
+
+def test_save_uses_approval_from_state():
+    tools.TICKETS.clear()
+    s = new_state()
+    r = run_tool("save_report", REPORT, approved=s.approved)
+    assert r["error"]["type"] == "approval_required"    # nobody approved yet
+
+    s = record_approval(s, True)                        # the user said yes
+    r = run_tool("save_report", REPORT, approved=s.approved)
+    assert r["status"] == "ok"
+
+
+def test_new_conversation_starts_clean_but_ticket_remains():
+    tools.TICKETS.clear()
+    store = ThreadStore()
+    first = store.create("t-1", "dana", "Address of order 104 went back")
+    first = apply_event(first, "tool", "history", run_tool("get_order_history", {"order_id": "104"}))
+    first = record_approval(first, True)
+    store.save(first)
+    run_tool("save_report", REPORT, approved=first.approved)
+
+    second = store.create("t-2", "dana", "Cannot save order 106")
+    assert second.messages == []                        # nothing inherited
+    assert second.evidence_ids == []
+    assert second.approved is False
+    assert len(tools.TICKETS) == 1                      # only the approved report survives
