@@ -79,3 +79,19 @@ class ThreadStore:
     def save(self, state):
         self.get(state.thread_id, state.user_id)         # same owner check on write
         self._threads[state.thread_id] = state
+
+# ---------- Decisions only the code makes ----------
+
+STATUSES = ("running", "waiting_for_user", "finished", "stopped")
+
+
+def set_status(state, status):
+    """Return a NEW state with a new run status."""
+    if status not in STATUSES:
+        raise ValueError(f"unknown status {status}")
+    return state.model_copy(update={"status": status})
+
+
+def record_approval(state, user_said_yes):
+    """Store the USER's answer to 'save this report?'. Called from user input, never from the model."""
+    return state.model_copy(update={"approved": user_said_yes})
