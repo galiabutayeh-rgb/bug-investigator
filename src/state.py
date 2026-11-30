@@ -54,3 +54,28 @@ def apply_event(state, role, content, result=None):
         new_ids = [i for i in ids_in(result) if i not in state.evidence_ids]
         update["evidence_ids"] = state.evidence_ids + new_ids
     return state.model_copy(update=update)
+
+# ---------- Separate conversations: one state per thread ----------
+
+class ThreadStore:
+    """thread_id -> state. A thread can only be opened by the user who owns it."""
+
+    def __init__(self):
+        self._threads = {}
+
+    def create(self, thread_id, user_id, complaint=""):
+        if thread_id in self._threads:
+            raise ValueError(f"thread {thread_id} already exists")
+        state = AgentState(thread_id=thread_id, user_id=user_id, complaint=complaint)
+        self._threads[thread_id] = state
+        return state
+
+    def get(self, thread_id, user_id):
+        state = self._threads[thread_id]
+        if state.user_id != user_id:                     # isolation check, in code
+            raise PermissionError("thread belongs to another user")
+        return state
+
+    def save(self, state):
+        self.get(state.thread_id, state.user_id)         # same owner check on write
+        self._threads[state.thread_id] = state
