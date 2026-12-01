@@ -1,0 +1,116 @@
+{
+  "thread_id": "trace-transient",
+  "user_id": "dana",
+  "complaint": "I changed the delivery address of order 104 and saved, but now the old address is back.",
+  "outcome": "finding",
+  "status": "waiting_for_user",
+  "steps": 3,
+  "tool_calls": 4,
+  "evidence_ids": [
+    "H-104-1",
+    "H-104-2",
+    "DOC-3",
+    "DOC-2"
+  ],
+  "report": {
+    "kind": "final",
+    "conclusion": "finding",
+    "summary": "Suspected overwrite: a later save from another session restored the old value. Not reproduced.",
+    "evidence_ids": [
+      "H-104-1",
+      "H-104-2",
+      "DOC-3"
+    ]
+  },
+  "trace": [
+    {
+      "step": 1,
+      "action": {
+        "kind": "tool",
+        "name": "get_order_history",
+        "args": {
+          "order_id": "104"
+        }
+      },
+      "result": {
+        "status": "ok",
+        "data": {
+          "order_id": "104",
+          "records": [
+            {
+              "id": "H-104-1",
+              "order_id": "104",
+              "time": "2026-11-20T10:15:04",
+              "user_id": "dana",
+              "session": "S-A",
+              "action": "update_address",
+              "field": "delivery_address",
+              "old_value": "12 Olive St, Haifa",
+              "new_value": "45 Cedar St, Haifa",
+              "result": "success"
+            },
+            {
+              "id": "H-104-2",
+              "order_id": "104",
+              "time": "2026-11-20T10:17:31",
+              "user_id": "yossi",
+              "session": "S-B",
+              "action": "save_full_order",
+              "field": "delivery_address",
+              "old_value": "45 Cedar St, Haifa",
+              "new_value": "12 Olive St, Haifa",
+              "result": "success",
+              "note": "form opened at 10:09"
+            }
+          ]
+        },
+        "attempts": 3,
+        "latency_ms": 1502
+      }
+    },
+    {
+      "step": 2,
+      "action": {
+        "kind": "tool",
+        "name": "search_docs",
+        "args": {
+          "query": "two sessions overwrite change"
+        }
+      },
+      "result": {
+        "status": "ok",
+        "data": {
+          "results": [
+            {
+              "doc_id": "DOC-3",
+              "title": "Concurrent editing",
+              "content": "If two sessions edit the same order, the last full save wins. A form opened before another user's change can overwrite that change. Check the order history for saves from different sessions close in time.",
+              "score": 4
+            },
+            {
+              "doc_id": "DOC-2",
+              "title": "Permission denied",
+              "content": "A permission_denied error means the user's role does not allow the action. Check the user's role and the actions that role allows. Only an administrator can change a role.",
+              "score": 1
+            }
+          ]
+        },
+        "attempts": 1,
+        "latency_ms": 1
+      }
+    },
+    {
+      "step": 3,
+      "action": {
+        "kind": "final",
+        "conclusion": "finding",
+        "summary": "Suspected overwrite: a later save from another session restored the old value. Not reproduced.",
+        "evidence_ids": [
+          "H-104-1",
+          "H-104-2",
+          "DOC-3"
+        ]
+      }
+    }
+  ]
+}
