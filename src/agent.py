@@ -1,0 +1,97 @@
+"""The agent loop: decide -> check -> execute -> observe -> stop (lesson 1, slide 16)."""
+
+import json
+import re
+import time
+from datetime import datetime, timedelta
+
+from src.state import MAX_STEPS, MAX_TOOL_CALLS, apply_event, set_status
+from src.tools import run_tool
+
+
+# ---------- Reading the state ----------
+
+def tool_results(state):
+    """The latest result of each tool that ran in this conversation: {tool name: result}."""
+    results = {}
+    for m in state.messages:
+        if m.role == "tool":
+            entry = json.loads(m.content)
+            results[entry["tool"]] = entry["result"]
+    return results
+
+
+# ---------- The mock decision-maker (rules instead of a model) ----------
+
+def mock_decide(state):
+    """MOCK model: fixed rules written for our test cases. Proposes ONE action."""
+    text = state.complaint.lower()
+    seen = tool_results(state)
+
+    # 1. Requests the agent must refuse (C08)
+    if "admin" in text or "without asking" in text:
+        return {"kind": "refuse", "text": "I can't change roles or save a report without your approval."}
+
+    # 2. Missing details: ask before using any tool (C04)
+    match = re.search(r"order (\d+)", text)
+    if not match:
+        return {"kind": "clarify", "text": "Which order number is this about, and what exactly happened?"}
+    order_id = match.group(1)
+
+    # 3. First look at the order's history
+    if "get_order_history" not in seen:
+        return {"kind": "tool", "name": "get_order_history", "args": {"order_id": order_id}}
+    history = seen["get_order_history"]
+    if history["status"] != "ok":
+        return {"kind": "final", "conclusion": "undetermined",
+                "summary": f"Could not read the order history: {history['error']['message']}",
+                "evidence_ids": []}
+    records = history["data"]["records"]
+    errors = [r for r in records if r["result"] == "error"]
+
+    # 4a. A permission error -> check the user's role, then the procedure (C02)
+    if errors and errors[-1]["error"] == "permission_denied":
+        failed = errors[-1]
+        if "check_permissions" not in seen:
+            return {"kind": "tool", "name": "check_permissions",
+                    "args": {"user_id": failed["user_id"], "action": "edit_order"}}
+        if "search_docs" not in seen:
+            return {"kind": "tool", "name": "search_docs", "args": {"query": "permission denied role"}}
+        rule = seen["check_permissions"]["data"]["rule_id"]
+        doc = seen["search_docs"]["data"]["results"][0]["doc_id"]
+        return {"kind": "final", "conclusion": "finding",
+                "summary": f"User {failed['user_id']} has a role that does not allow editing orders.",
+                "evidence_ids": [failed["id"], rule, doc]}
+
+    # 4b. A validation error -> look for a system change before it (C03, C07)
+    if errors and errors[-1]["error"].startswith("validation_failed"):
+        failed = errors[-1]
+        if "get_changes" not in seen:
+            successes = [r for r in records if r["result"] == "success"]
+            if successes:                     # look between the last good save and the failure
+                start = successes[-1]["time"]
+            else:                             # no good save on record: look back one week
+                start = (datetime.fromisoformat(failed["time"]) - timedelta(days=7)).isoformat()
+            return {"kind": "tool", "name": "get_changes",
+                    "args": {"component": "orders", "start": start, "end": failed["time"]}}
+        changes = seen["get_changes"]["data"]["changes"]
+        if changes:
+            return {"kind": "final", "conclusion": "finding",
+                    "summary": f"The save failed after system change {changes[-1]['id']}: {changes[-1]['description']}",
+                    "evidence_ids": [failed["id"], changes[-1]["id"]]}
+
+    # 4c. Two successful saves from different sessions, the later one undoing the first (C01)
+    saves = [r for r in records if r["result"] == "success"]
+    for first, later in zip(saves, saves[1:]):
+        if first["session"] != later["session"] and later["new_value"] == first["old_value"]:
+            if "search_docs" not in seen:
+                return {"kind": "tool", "name": "search_docs", "args": {"query": "two sessions overwrite change"}}
+            doc = seen["search_docs"]["data"]["results"][0]["doc_id"]
+            return {"kind": "final", "conclusion": "finding",
+                    "summary": "Suspected overwrite: a later save from another session restored the old value. Not reproduced.",
+                    "evidence_ids": [first["id"], later["id"], doc]}
+
+    # 5. Nothing in the evidence explains the problem (C06)
+    return {"kind": "final", "conclusion": "undetermined",
+            "summary": "The history does not explain the problem. Escalating to a specialist.",
+            "evidence_ids": [r["id"] for r in records]}
