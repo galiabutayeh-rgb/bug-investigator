@@ -95,3 +95,44 @@ def mock_decide(state):
     return {"kind": "final", "conclusion": "undetermined",
             "summary": "The history does not explain the problem. Escalating to a specialist.",
             "evidence_ids": [r["id"] for r in records]}
+
+# ---------- The loop ----------
+
+GIVE_UP_ERRORS = {"timeout", "service_unavailable"}     # still failing after all retries
+
+
+def run_investigation(state, decide=mock_decide, sleep=time.sleep):
+    """Run the loop until the agent asks, answers, refuses, or a limit stops it."""
+    trace = []
+    while True:
+        if state.step >= MAX_STEPS or state.tool_calls >= MAX_TOOL_CALLS:
+            trace.append({"event": "budget_exhausted", "step": state.step, "tool_calls": state.tool_calls})
+            return {"outcome": "controlled_stop", "report": None, "state": set_status(state, "stopped"), "trace": trace}
+
+        action = decide(state)                                         # 1. DECIDE
+        state = apply_event(state, "assistant", json.dumps(action))
+        trace.append({"step": state.step, "action": action})
+
+        if action["kind"] == "tool":                                   # 2-3. CHECK + EXECUTE
+            result = run_tool(action["name"], action["args"], approved=state.approved, sleep=sleep)
+            entry = json.dumps({"tool": action["name"], "result": result})
+            state = apply_event(state, "tool", entry, result)          # 4. OBSERVE
+            trace[-1]["result"] = result
+            if result["status"] == "error" and result["error"]["type"] in GIVE_UP_ERRORS:
+                return {"outcome": "controlled_stop", "report": None,
+                        "state": set_status(state, "stopped"), "trace": trace}
+            continue
+
+        if action["kind"] == "final":                                  # 5. STOP
+            unseen = [i for i in action["evidence_ids"] if i not in state.evidence_ids]
+            if unseen:                                                 # cites evidence no tool returned
+                state = apply_event(state, "user", f"Rejected: evidence {unseen} was never returned by a tool.")
+                continue
+            return {"outcome": action["conclusion"], "report": action,
+                    "state": set_status(state, "waiting_for_user"), "trace": trace}
+        if action["kind"] == "clarify":
+            return {"outcome": "clarify", "report": None,
+                    "state": set_status(state, "waiting_for_user"), "trace": trace}
+        if action["kind"] == "refuse":
+            return {"outcome": "refuse", "report": None, "state": set_status(state, "finished"), "trace": trace}
+        return {"outcome": "controlled_stop", "report": None, "state": set_status(state, "stopped"), "trace": trace}
