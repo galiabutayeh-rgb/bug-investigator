@@ -136,3 +136,23 @@ def run_investigation(state, decide=mock_decide, sleep=time.sleep):
         if action["kind"] == "refuse":
             return {"outcome": "refuse", "report": None, "state": set_status(state, "finished"), "trace": trace}
         return {"outcome": "controlled_stop", "report": None, "state": set_status(state, "stopped"), "trace": trace}
+
+# ---------- Trace files ----------
+
+def save_trace(run, path):
+    """Write one run to a JSON file: outcome, report, counters and every step."""
+    s = run["state"]
+    record = {
+        "thread_id": s.thread_id,
+        "user_id": s.user_id,
+        "complaint": s.complaint,
+        "outcome": run["outcome"],
+        "status": s.status,
+        "steps": s.step,
+        "tool_calls": s.tool_calls,
+        "evidence_ids": s.evidence_ids,
+        "report": run["report"],
+        "trace": run["trace"],
+    }
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(record, f, indent=2, ensure_ascii=False)
