@@ -95,3 +95,18 @@ def set_status(state, status):
 def record_approval(state, user_said_yes):
     """Store the USER's answer to 'save this report?'. Called from user input, never from the model."""
     return state.model_copy(update={"approved": user_said_yes})
+
+
+# ---------- Context: what the model is shown (lesson 3, slides 14-16) ----------
+def build_context(state, strategy="full", last_n=4):
+    """Return the messages the decision-maker will see. The state itself keeps everything."""
+    if strategy == "full":
+        return list(state.messages)
+    if strategy == "last_n":
+        return list(state.messages[-last_n:])
+    raise ValueError(f"unknown strategy {strategy}")
+
+
+def context_size(messages):
+    """Size of a context: number of messages and number of characters."""
+    return len(messages), sum(len(m.content) for m in messages)
