@@ -6,7 +6,7 @@ from pathlib import Path
 from src.agent import mock_decide, run_investigation, with_context
 from src.state import AgentState
 
-CASES_FILE = Path(file).parent / "data" / "cases.json"
+CASES_FILE = Path(__file__).parent / "data" / "cases.json"
 case = next(c for c in json.load(open(CASES_FILE, encoding="utf-8")) if c["case_id"] == "C02")
 
 print(f"Question ({case['case_id']}): {case['message']}\n")
