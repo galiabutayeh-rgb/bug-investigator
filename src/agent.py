@@ -5,7 +5,7 @@ import re
 import time
 from datetime import datetime, timedelta
 
-from src.state import MAX_STEPS, MAX_TOOL_CALLS, apply_event, set_status
+from src.state import MAX_STEPS, MAX_TOOL_CALLS, apply_event, build_context, context_size, set_status
 from src.tools import run_tool
 
 
@@ -156,3 +156,15 @@ def save_trace(run, path):
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(record, f, indent=2, ensure_ascii=False)
+
+
+
+# ---------- Context: show the decision-maker only part of the state ----------
+def with_context(decide, strategy, last_n=4, sizes=None):
+    """Wrap a decision-maker so it sees only the context, not the whole state."""
+    def decide_on_context(state):
+        visible = build_context(state, strategy, last_n)
+        if sizes is not None:
+            sizes.append(context_size(visible))      # record what was sent on this call
+        return decide(state.model_copy(update={"messages": visible}))
+    return decide_on_context
