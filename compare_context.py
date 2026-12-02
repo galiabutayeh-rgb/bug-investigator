@@ -21,6 +21,6 @@ for label, strategy in [("Full history", "full"), ("Last 4 messages", "last_n")]
     cited = run["report"]["evidence_ids"] if run["report"] else []
     correct = run["outcome"] == case["expected_outcome"] and all(e in cited for e in case["required_evidence"])
     largest_msgs, largest_chars = max(sizes)
-    totalchars = sum(chars for _, chars in sizes)
+    total_chars = sum(chars for _, chars in sizes)
     print(f"| {label} | {largest_msgs} / {largest_chars} | {total_chars} | {run['outcome']} | "
           f"{'yes' if correct else 'no'} | {run['state'].step} | {run['state'].tool_calls} |")
