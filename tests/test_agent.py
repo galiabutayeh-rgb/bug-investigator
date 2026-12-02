@@ -85,3 +85,22 @@ def test_endless_decider_is_stopped_by_budget():
     run = run_investigation(start(C01), decide=endless_decide)
     assert run["outcome"] == "controlled_stop"
     assert run["trace"][-1]["event"] == "budget_exhausted"
+
+
+# ---------- full vs. reduced context (milestone component 4) ----------
+
+from src.agent import with_context
+
+C02 = next(c for c in CASES if c["case_id"] == "C02")
+
+
+def test_full_context_finds_the_cause():
+    run = run_investigation(start(C02), decide=with_context(mock_decide, "full"))
+    assert run["outcome"] == "finding"
+    assert "H-105-1" in run["report"]["evidence_ids"]
+
+
+def test_last_4_messages_lose_the_history():
+    run = run_investigation(start(C02), decide=with_context(mock_decide, "last_n", last_n=4))
+    assert run["outcome"] == "controlled_stop"             # wrong answer: no finding
+    assert run["trace"][-1]["event"] == "budget_exhausted"
