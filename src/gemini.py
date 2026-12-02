@@ -90,7 +90,7 @@ def make_gemini_decide(model="gemini-3.5-flash", temperature=0.0):
             try:
                 response = client.models.generate_content(model=model, contents=to_prompt(state), config=config)
                 break
-                        except errors.APIError as e:
+            except errors.APIError as e:
                 if getattr(e, "code", None) in (429, 500, 503) and attempt < 2:
                     time.sleep(10 * 2 ** attempt)    # wait 10s, then 20s
                     continue
