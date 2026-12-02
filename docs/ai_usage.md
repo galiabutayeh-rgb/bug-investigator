@@ -1,6 +1,12 @@
 # AI usage appendix — Ghali Abu Tayeh, Basel Awwad
 
-| Date | Tool and model | Purpose | Main prompts | What we used | What we fixed or checked |
+| Date | Tool and model | Purpose | Main prompts | What we integrated | What we fixed or checked |
 |---|---|---|---|---|---|
-| Oct–Nov 2026 | ChatGPT | Idea, proposal draft, learning code examples | | | |
-| 2026-11-24 | Claude (Opus 5.5) | Reviewing course materials, milestone plan, repo structure | | | |
+| Oct–Nov 2026 | ChatGPT | Checking that our project idea fits the course (agent vs. workflow), drafting the proposal text, learning examples of tool code | "Is this an agent or a workflow?", "Help us write the proposal sections", "Explain this lecture code" | Proposal structure and wording, which we edited | The project idea is ours; we checked the proposal against the assignment's sections and checklist |
+| 2026-11-24 | Claude (Opus 5.5) | Reviewing the course materials and the milestone brief; planning the milestone in 10 steps | "Go through the lectures and make sure everything is clear", "Build a step-by-step pipeline we can track" | The step plan and the mapping of the grading table to steps | Compared the plan with the brief's seven components and the grading table |
+| 2026-11-24 | Claude (Opus 5.5) | Designing the fictional data and the test cases | "Build the data for each case", lecturer feedback on root causes and required evidence | `data/*.json`, `data/cases.json`, `tests/test_data.py` | Checked every evidence ID exists in the data (test); planned each case's root cause ourselves |
+| 2026-11-24 to 11-26 | Claude (Opus 5.5) | Tool framework and the five tools, explained piece by piece | "Explain each piece in simple language", "Send me the next tool" | `src/tools.py`, `tests/test_tools.py`, `pytest.ini` | Ran every piece in Colab; fixed copy errors (a missing `#`, missing `pytest.ini`) |
+| 2026-11-29 to 12-01 | Claude (Opus 5.5) | State, conversation separation, agent loop, mock decision-maker, traces | "Let's go in small steps", questions about state vs. context | `src/state.py`, `src/agent.py`, `make_traces.py`, `tests/test_state.py` | Ran all 8 cases against the answer key; the C07 search window was found too short and fixed |
+| 2026-12-02 | Claude (Opus 5.5) | Context comparison, Gemini connection, notebook, README, documentation | "Prepare the comparison", "Connect Gemini", "Let's do the documentation together" | `compare_context.py`, `src/gemini.py`, notebook, README, `docs/milestone1.md` drafts | Fixed lost underscores and an indentation error; tested Gemini with our key, found 429/503 errors, and changed the model call to stop in a controlled way instead of crashing |
+
+All code was run and tested by us in Colab before it was committed (46 tests). We can explain every part of the submitted code.
