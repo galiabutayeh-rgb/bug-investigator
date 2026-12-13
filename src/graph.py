@@ -44,3 +44,51 @@ def as_agent_state(s):
     return AgentState(thread_id="graph", user_id=s["user_id"], complaint=s["complaint"],
                       messages=[Message(**m) for m in s["messages"]],
                       evidence_ids=s["evidence_ids"], step=s["step"], tool_calls=s["tool_calls"])
+
+# ---------- 2. The graph ----------
+
+def build_graph(decide=mock_decide, sleep=time.sleep, checkpointer=None):
+    """Build and compile the investigation graph. `decide` is the mock or Gemini."""
+
+    # ----- nodes: one job each -----
+
+    def decide_node(s):
+        action = decide(as_agent_state(s))
+        return {"action": action, "step": s["step"] + 1,
+                "messages": [{"role": "assistant", "content": json.dumps(action)}]}
+
+    def tool_node(s):
+        a = s["action"]
+        result = run_tool(a["name"], a["args"], approved=s["approved"], sleep=sleep)
+        new_ids = [i for i in ids_in(result) if i not in s["evidence_ids"]]
+        return {"tool_calls": s["tool_calls"] + result.get("attempts", 0), "evidence_ids": new_ids,
+                "messages": [{"role": "tool", "content": json.dumps({"tool": a["name"], "result": result})}]}
+
+    def ask_user_node(s):
+        answer = interrupt({"question": s["action"]["text"]})          # the graph stops here
+        return {"complaint": s["complaint"] + " " + answer,
+                "messages": [{"role": "user", "content": answer}]}
+
+    def check_report_node(s):
+        report = s["action"]
+        unseen = [i for i in report["evidence_ids"] if i not in s["evidence_ids"]]
+        if unseen:
+            return {"messages": [{"role": "user",
+                                  "content": f"Rejected: evidence {unseen} was never returned by a tool."}]}
+        return {"report": report, "outcome": report["conclusion"]}
+
+    def approval_node(s):
+        answer = interrupt({"question": "Save this report as a ticket?", "report": s["report"]})
+        return {"approved": answer is True}
+
+    def save_node(s):
+        r = s["report"]
+        args = {"summary": r["summary"], "conclusion": r["conclusion"], "evidence_ids": r["evidence_ids"]}
+        result = run_tool("save_report", args, approved=s["approved"], sleep=sleep)
+        return {"ticket_id": result["data"]["ticket_id"] if result["status"] == "ok" else ""}
+
+    def refuse_node(s):
+        return {"outcome": "refuse"}
+
+    def stop_node(s):
+        return {"outcome": "controlled_stop"}
