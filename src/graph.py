@@ -92,3 +92,51 @@ def build_graph(decide=mock_decide, sleep=time.sleep, checkpointer=None):
 
     def stop_node(s):
         return {"outcome": "controlled_stop"}
+
+        # ----- conditional edges: where to go next -----
+
+    def budget_left(s):
+        return s["step"] < MAX_STEPS and s["tool_calls"] < MAX_TOOL_CALLS
+
+    def after_decide(s):
+        kind = s["action"].get("kind")
+        return {"tool": "run_tool", "clarify": "ask_user", "final": "check_report",
+                "refuse": "refuse"}.get(kind, "stop")
+
+    def after_tool(s):
+        last = json.loads(s["messages"][-1]["content"])["result"]
+        if last["status"] == "error" and last["error"]["type"] in GIVE_UP_ERRORS:
+            return "stop"
+        return "decide" if budget_left(s) else "stop"
+
+    def after_check(s):
+        if s["outcome"]:
+            return "ask_approval"
+        return "decide" if budget_left(s) else "stop"
+
+    def after_approval(s):
+        return "save" if s["approved"] else END
+
+    # ----- the graph itself -----
+
+    g = StateGraph(GraphState)
+    g.add_node("decide", decide_node)
+    g.add_node("run_tool", tool_node)
+    g.add_node("ask_user", ask_user_node)
+    g.add_node("check_report", check_report_node)
+    g.add_node("ask_approval", approval_node)
+    g.add_node("save", save_node)
+    g.add_node("refuse", refuse_node)
+    g.add_node("stop", stop_node)
+
+    g.add_edge(START, "decide")
+    g.add_conditional_edges("decide", after_decide, ["run_tool", "ask_user", "check_report", "refuse", "stop"])
+    g.add_conditional_edges("run_tool", after_tool, ["decide", "stop"])
+    g.add_edge("ask_user", "decide")
+    g.add_conditional_edges("check_report", after_check, ["ask_approval", "decide", "stop"])
+    g.add_conditional_edges("ask_approval", after_approval, ["save", END])
+    g.add_edge("save", END)
+    g.add_edge("refuse", END)
+    g.add_edge("stop", END)
+
+    return g.compile(checkpointer=checkpointer or InMemorySaver())
