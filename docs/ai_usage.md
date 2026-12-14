@@ -12,4 +12,4 @@
 | 2026-12-13 | Claude (Opus 5.5) | Turning the agent loop into a LangGraph graph, explained piece by piece (state, nodes, edges) | "Explain it simply, in small pieces" | `src/graph.py`, `tests/test_graph.py`, `make_graph_traces.py` | Ran every piece in Colab: C01 paused before saving, resumed with approval; 53 tests pass; found and fixed a missing file (46 instead of 53 tests) |
 | 2026-12-14 | Claude (Opus 5.5) | Drafting the Milestone 2 documentation | "Let's continue with the docs" | `docs/milestone2.md` drafts | Checked the Mermaid diagram renders on GitHub; checked the progress report against our proposal and the syllabus |
 
-All code was run and tested by us in Colab before it was committed (46 tests). We can explain every part of the submitted code.
+All code was run and tested by us in Colab before it was committed (46 tests in Milestone 1, 53 in Milestone 2). We can explain every part of the submitted code.
