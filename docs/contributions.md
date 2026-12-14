@@ -15,6 +15,7 @@
 | 2026-12-02 | Basel | Loop tests on all cases, context builder, full vs. reduced context comparison and its fixes |
 | 2026-12-02 | Ghali | requirements.txt, Gemini decision-maker and its tests, README, Colab notebook, milestone1.md |
 
+
 | 2026-12-13 | Ghali + Basel (pair) | Pinned langgraph 1.2.25 and google-genai 2.34.0 after Colab conflicts; checked in a fresh Colab |
 | 2026-12-13 | Ghali + Basel (pair) | Graph state with reducers, the 8 nodes and the conditional edges (src/graph.py); interrupt for clarification and for approval |
 | 2026-12-13 | Ghali + Basel (pair) | Tests for the four paths and the checkpointer (tests/test_graph.py); trace files per path (make_graph_traces.py) |
