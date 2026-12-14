@@ -18,3 +18,4 @@
 | 2026-12-13 | Ghali + Basel (pair) | Graph state with reducers, the 8 nodes and the conditional edges (src/graph.py); interrupt for clarification and for approval |
 | 2026-12-13 | Ghali + Basel (pair) | Tests for the four paths and the checkpointer (tests/test_graph.py); trace files per path (make_graph_traces.py) |
 | 2026-12-14 | Ghali + Basel (pair) | milestone2.md: diagram, paths, comparison with Milestone 1, progress report |
+| 2026-12-14 | Ghali + Basel (pair) | Milestone 2 Colab notebook and README update |
