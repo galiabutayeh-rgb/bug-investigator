@@ -15,7 +15,7 @@ Team: Ghali Abu Tayeh, Basel Awwad
 By default the agent uses a **mock model**: no API key is needed and the results are the same on every run.
 
 To try the **real model** (Gemini): add a Colab Secret named `GEMINI_API_KEY`
-(the key icon in the sidebar → Add new secret), turn on *Notebook access*, then run the notebook again.
+(the key icon in the sidebar → Add new secret), turn on *Notebook access*, set `USE_GEMINI = True` in the notebook's switch cell, and run it again.
 Never write the key inside a cell.
 
 ## Run locally
