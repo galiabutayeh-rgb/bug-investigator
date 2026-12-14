@@ -28,6 +28,7 @@ pytest -v                  # all tests, no API key or network needed
 python make_traces.py      # writes the two trace files to docs/traces/
 python compare_context.py  # prints the full vs. reduced context table
 ```
+python make_graph_traces.py  # writes one trace file per graph path to docs/traces/
 
 ## Project structure
 
@@ -37,8 +38,9 @@ python compare_context.py  # prints the full vs. reduced context table
 | `src/state.py` | State schema, state updates, separate conversations, context builder |
 | `src/agent.py` | The agent loop, the mock decision-maker, trace files |
 | `src/gemini.py` | The real decision-maker (Gemini), used only when a key is set |
+| `src/graph.py` | Milestone 2: the agent as a LangGraph graph (state with reducers, 8 nodes, conditional edges, interrupt, checkpointer) |
 | `data/` | Fictional orders, history, users, roles, system changes, documents, and `cases.json` (test cases with expected results) |
 | `tests/` | All tests (`pytest`) |
-| `docs/traces/` | One normal run and one run with a temporary failure |
+| `docs/traces/` | Milestone 1: a normal run and a temporary failure. Milestone 2: one trace per graph path (`graph_*.json`) |
 | `docs/` | Milestone documentation, AI usage appendix, contribution log |
 | `notebooks/` | The Colab notebook |
