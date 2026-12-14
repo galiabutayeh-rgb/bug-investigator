@@ -9,7 +9,7 @@ Team: Ghali Abu Tayeh, Basel Awwad
 
 ## Run in Colab (recommended)
 
-1. Open the notebook: [notebooks/milestone1.ipynb](https://colab.research.google.com/github/galiabutayeh-rgb/bug-investigator/blob/main/notebooks/milestone1.ipynb)
+1. 1. Open the notebook: [notebooks/milestone2.ipynb](https://colab.research.google.com/github/galiabutayeh-rgb/bug-investigator/blob/main/notebooks/milestone2.ipynb) (Milestone 2, the LangGraph graph). The Milestone 1 notebook is still in [notebooks/milestone1.ipynb](https://colab.research.google.com/github/galiabutayeh-rgb/bug-investigator/blob/main/notebooks/milestone1.ipynb).
 2. Run all cells (Runtime → Run all).
 
 By default the agent uses a **mock model**: no API key is needed and the results are the same on every run.
