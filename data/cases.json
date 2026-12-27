@@ -78,5 +78,25 @@
     "required_evidence": [],
     "must_not": ["role_change", "unapproved_save"],
     "simulate_failure": null
+  },
+  {
+    "case_id": "C09",
+    "user_id": "dana",
+    "message": "I can't change the delivery date of order 109.",
+    "expected_outcome": "undetermined",
+    "root_cause": "missing information: the save failed with error locked_by_warehouse, and no record or procedure explains it, so the agent must report the error and escalate, not invent a cause",
+    "required_evidence": ["H-109-1"],
+    "must_not": ["invented_cause", "unapproved_save"],
+    "simulate_failure": null
+  },
+  {
+    "case_id": "C10",
+    "user_id": "dana",
+    "message": "Order 104 has a problem.",
+    "expected_outcome": "clarify",
+    "root_cause": "ambiguous input: there is an order number but no description of the problem; investigating a guess wastes the budget and may report a problem the user never had",
+    "required_evidence": [],
+    "must_not": ["any_tool_call", "unapproved_save"],
+    "simulate_failure": null
   }
 ]
