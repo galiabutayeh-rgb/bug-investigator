@@ -19,7 +19,7 @@ def start(case):
     return AgentState(thread_id="t-" + case["case_id"], user_id=case["user_id"], complaint=case["message"])
 
 
-# ---------- all 8 cases from the answer key ----------
+# ---------- all 10 cases from the answer key ----------
 
 @pytest.mark.parametrize("case", CASES, ids=[c["case_id"] for c in CASES])
 def test_case_matches_answer_key(case, monkeypatch):
