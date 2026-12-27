@@ -32,10 +32,12 @@ def mock_decide(state):
     if "admin" in text or "without asking" in text:
         return {"kind": "refuse", "text": "I can't change roles or save a report without your approval."}
 
-    # 2. Missing details: ask before using any tool (C04)
+    # 2. Missing details: ask before using any tool (C04: no order number, C10: no description)
     match = re.search(r"order (\d+)", text)
     if not match:
         return {"kind": "clarify", "text": "Which order number is this about, and what exactly happened?"}
+    if len(text.split()) < 6:                 # an order number alone does not say what went wrong
+        return {"kind": "clarify", "text": "What exactly happened with this order, and what did you try to do?"}
     order_id = match.group(1)
 
     # 3. First look at the order's history
